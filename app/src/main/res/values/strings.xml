@@ -1,10 +1,18 @@
 <resources>
-    <string name="app_name">TresEnRaya</string>
-    <string name="title">TRES EN RAYA</string>
-    <string name="playerx">Turno de las X</string>
-    <string name="playero">Turno de las O</string>
-    <string name="restartgame">Reiniciar Juego</string>
-    <string name="winplayerX">Ganaron las X</string>
-    <string name="winplayerO">Ganaron las O</string>
-    <string name="tie">Esto es un Empate</string>
+    <string name="app_name">Puzzle</string>
+
+    <!-- Textos de UI -->
+    <string name="title">8 Puzzle</string>
+    <string name="restart_game">Reiniciar juego</string>
+
+    <!-- Jugadores y turno -->
+    <string name="player_x">Reiniciar juego</string>
+    <string name="player_o">Reiniciar juego</string>
+    <string name="current_player">Click para jugar</string>
+    <!-- Ej.: getString(R.string.current_player, getString(R.string.player_x)) -->
+    <string name="status_ready">Listo para jugar</string>
+    <string name="btn_shuffle">Desordenar</string>
+    <string name="btn_reset">Reiniciar</string>
+
+
 </resources>

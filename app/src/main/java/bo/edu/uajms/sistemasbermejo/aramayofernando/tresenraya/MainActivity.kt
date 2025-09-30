@@ -1,164 +1,252 @@
 package bo.edu.uajms.sistemasbermejo.aramayofernando.tresenraya
 
 import android.os.Bundle
-import android.util.Log
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.isVisible
 
-class MainActivity : AppCompatActivity(){
+class MainActivity : AppCompatActivity() {
 
-    //Declaracion de las variables
-    private lateinit var BTNboardButtons: Array<Button>
-    private lateinit var TXVcurrentPlayer: TextView
-    private lateinit var BTNRestartGame: Button
-    private val rowsBoard =3
-    private val columnsBoard =3
-    private var currentPlayer =1
-    private lateinit var board: Array<Array<String>>
+    // Vistas
+    private lateinit var tvStatus: TextView
+    private lateinit var btnShuffle: Button
+    private lateinit var btnReset: Button
+
+    // Botones del tablero (4 filas x 4 columnas)
+    private lateinit var botones: Array<Array<Button>>
+
+    // Matriz del tablero con números 1..15 y 0 (el 0 es el espacio vacío)
+    private lateinit var tablero: Array<IntArray>
+
+    // Tamaño del tablero (4x4)
+    private val TAM = 4
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         setContentView(R.layout.activity_main)
 
-        //Relacionar las variables con los controles de la vista
-        BTNRestartGame = findViewById(R.id.BTNRestartGame)
-        TXVcurrentPlayer = findViewById(R.id.TXVPlayer)
-        BTNboardButtons = arrayOf(
-            findViewById(R.id.BTN00),
-            findViewById(R.id.BTN01),
-            findViewById(R.id.BTN02),
-            findViewById(R.id.BTN10),
-            findViewById(R.id.BTN11),
-            findViewById(R.id.BTN12),
-            findViewById(R.id.BTN20),
-            findViewById(R.id.BTN21),
-            findViewById(R.id.BTN22)
+        inicializarVistas()        // Vincular las vistas del layout
+        crearTableroOrdenado()     // Llenar 1..15 y 0
+        dibujarTablero()           // Mostrar en pantalla
+        configurarEventos()        // Clicks de botones
+
+        tvStatus.text = getString(R.string.status_ready)
+    }
+
+    /** Vincula las vistas del XML con variables de Kotlin */
+    private fun inicializarVistas() {
+        tvStatus   = findViewById(R.id.tv_status)
+        btnShuffle = findViewById(R.id.btn_shuffle)
+        btnReset   = findViewById(R.id.btn_reset)
+
+        // IDs de los 16 botones del grid (en el mismo orden que aparecen visualmente)
+        val ids = arrayOf(
+            intArrayOf(R.id.btn_00, R.id.btn_01, R.id.btn_02, R.id.btn_03),
+            intArrayOf(R.id.btn_10, R.id.btn_11, R.id.btn_12, R.id.btn_13),
+            intArrayOf(R.id.btn_20, R.id.btn_21, R.id.btn_22, R.id.btn_23),
+            intArrayOf(R.id.btn_30, R.id.btn_31, R.id.btn_32, R.id.btn_33)
         )
-        //Limpiar o Inicializar controles
-        board = Array(rowsBoard){Array(columnsBoard){""} }
-        boardClear()
-        //Eventos
-        BTNRestartGame.isVisible=true;
-        BTNRestartGame.setOnClickListener(){
-            Log.e("Clic","Presionaste el boton Reiniciar")
-            boardClear()
-            enableBoard()
+
+        // Crear la matriz de botones y buscar cada uno por su id
+        botones = Array(TAM) { fila ->
+            Array(TAM) { col ->
+                findViewById(ids[fila][col])
+            }
         }
-        for (i in BTNboardButtons.indices)
-        {
-            var rowTablero : Int = i / 3
-            var colTablero : Int = i % 3
-            BTNboardButtons[i].setOnClickListener(){
-                Log.e("Clic","Boton del Tablero row ${rowTablero} col ${colTablero}")
-                if (BTNboardButtons[i].text=="")
-                {
-                    if (currentPlayer==1)
-                    {
-                        BTNboardButtons[i].text="X"
-                        board[rowTablero][colTablero]="X"
-                        TXVcurrentPlayer.text= getString(R.string.playero)
-                        currentPlayer=2
-                    }
-                    else
-                    {
-                        BTNboardButtons[i].text="O"
-                        board[rowTablero][colTablero]="O"
-                        TXVcurrentPlayer.text= getString(R.string.playerx)
-                        currentPlayer=1;
-                    }
+    }
 
-                    var winner = winnerIdentify()
-                    if (winner!="")
-                    {
-                        if (winner=="X")
-                        {
-                            TXVcurrentPlayer.text= getString(R.string.winplayerX)
-                            disableBorad()
-                        }
-                       else if (winner=="O")
-                        {
-                            TXVcurrentPlayer.text= getString(R.string.winplayerO)
-                            disableBorad()
-                        }
-
-                    }
-                    else if (tieDetect())
-                    {
-                        TXVcurrentPlayer.text=getString(R.string.tie)
-                        disableBorad()
-                    }
+    /** Pone el tablero en estado ordenado: del 1 al 15 y el 0 en la última casilla */
+    private fun crearTableroOrdenado() {
+        tablero = Array(TAM) { IntArray(TAM) }
+        var numero = 1
+        for (fila in 0 until TAM) {
+            for (col in 0 until TAM) {
+                val ultimaFila = (fila == TAM - 1)
+                val ultimaCol  = (col == TAM - 1)
+                if (ultimaFila && ultimaCol) {
+                    tablero[fila][col] = 0   // espacio vacío
+                } else {
+                    tablero[fila][col] = numero
+                    numero = numero + 1
                 }
             }
-
-        }
-    }
-    fun boardClear(){
-        for (i in BTNboardButtons.indices) {
-            BTNboardButtons[i].text = "";
-        }
-        currentPlayer=1;
-        TXVcurrentPlayer.text= getString(R.string.playerx)
-        for (i in 0 .. rowsBoard-1)
-        {
-            for (j in 0 .. columnsBoard-1)
-            {
-                board[i][j]=""
-            }
         }
     }
 
-    fun winnerIdentify():String{
-        var winner=false
-        //Ganador en las filas
-        for (i in 0 .. rowsBoard-1)
-        {
-            if (board[i][0]==board[i][1]&&board[i][0]==board[i][2]&&board[i][0]!="")
-            {
-                return board[i][0]
-            }
-        }
-        //Ganador en las columnas
-        for (j in 0 .. columnsBoard-1)
-        {
-            if (board[0][j]==board[1][j]&&board[0][j]==board[2][j]&&board[0][j]!="")
-            {
-                return board[0][j]
-            }
-        }
-        //Ganador diagonal principal
-        if (board[0][0]==board[1][1]&&board[0][0]==board[2][2]&&board[0][0]!="")
-        {
-            return board[0][0]
-        }
-        //Ganador diagonal secundaria
-        if (board[2][0]==board[1][1]&&board[0][2]==board[1][1]&&board[1][1]!="")
-        {
-            return board[1][1]
-        }
-    return ""
-    }
-    fun disableBorad(){
-        for(i in BTNboardButtons.indices)
-        {
-            BTNboardButtons[i].isEnabled=false
-        }
-    }
-    fun enableBoard(){
-        for(i in BTNboardButtons.indices)
-        {
-            BTNboardButtons[i].isEnabled=true
-        }
-    }
-    fun tieDetect(): Boolean{
-        for(i in BTNboardButtons.indices){
-                if (BTNboardButtons[i].text=="")
-                {
-                return false
+    /** Muestra los valores del tablero dentro de los botones */
+    private fun dibujarTablero() {
+        for (fila in 0 until TAM) {
+            for (col in 0 until TAM) {
+                val valor = tablero[fila][col]
+                val boton = botones[fila][col]
+                if (valor == 0) {
+                    boton.text = ""         // el vacío no muestra texto
+                } else {
+                    boton.text = valor.toString()
                 }
+            }
+        }
+    }
+
+    /** Habilita o deshabilita todos los botones del tablero */
+    private fun habilitarTablero(habilitar: Boolean) {
+        for (fila in 0 until TAM) {
+            for (col in 0 until TAM) {
+                botones[fila][col].isEnabled = habilitar
+            }
+        }
+    }
+
+    /** Configura qué pasa cuando tocamos cada botón */
+    private fun configurarEventos() {
+        // Cuando toco un botón del tablero, intento mover ese número
+        for (fila in 0 until TAM) {
+            for (col in 0 until TAM) {
+                botones[fila][col].setOnClickListener {
+                    intentarMover(fila, col)
+                }
+            }
+        }
+
+        // Botón Reiniciar: vuelve a 1..15 y 0
+        btnReset.setOnClickListener {
+            crearTableroOrdenado()
+            dibujarTablero()
+            habilitarTablero(true)
+            tvStatus.text = getString(R.string.status_ready)
+            verificarVictoria() // debería estar ganado ya
+        }
+
+        // Botón Desordenar: mezcla el tablero en una posición que sí se puede resolver
+        btnShuffle.setOnClickListener {
+            mezclarTableroSoluble()
+            habilitarTablero(true)
+            tvStatus.text = "Tablero desordenado"
+        }
+    }
+
+    /** Intenta mover el número de la posición (fila, col) si al lado hay un 0 */
+    private fun intentarMover(fila: Int, col: Int) {
+        // Revisamos las 4 direcciones con if simples (arriba, abajo, izquierda, derecha)
+        // 1) Arriba
+        if (fila - 1 >= 0) {
+            if (tablero[fila - 1][col] == 0) {
+                intercambiar(fila, col, fila - 1, col)
+                return
+            }
+        }
+        // 2) Abajo
+        if (fila + 1 < TAM) {
+            if (tablero[fila + 1][col] == 0) {
+                intercambiar(fila, col, fila + 1, col)
+                return
+            }
+        }
+        // 3) Izquierda
+        if (col - 1 >= 0) {
+            if (tablero[fila][col - 1] == 0) {
+                intercambiar(fila, col, fila, col - 1)
+                return
+            }
+        }
+        // 4) Derecha
+        if (col + 1 < TAM) {
+            if (tablero[fila][col + 1] == 0) {
+                intercambiar(fila, col, fila, col + 1)
+                return
+            }
+        }
+        // Si no hay 0 al lado, no hace nada.
+    }
+
+    /** Intercambia el número con el 0 y luego redibuja y verifica si ganaste */
+    private fun intercambiar(fila1: Int, col1: Int, fila2: Int, col2: Int) {
+        val temp = tablero[fila1][col1]
+        tablero[fila1][col1] = tablero[fila2][col2]
+        tablero[fila2][col2] = temp
+
+        dibujarTablero()
+        verificarVictoria()
+    }
+
+    /** Verifica si el tablero está ordenado (1..15 y 0) */
+    private fun estaOrdenado(): Boolean {
+        var esperado = 1
+        for (fila in 0 until TAM) {
+            for (col in 0 until TAM) {
+                val valor = tablero[fila][col]
+                val esUltima = (fila == TAM - 1 && col == TAM - 1)
+                if (esUltima) {
+                    if (valor != 0) {
+                        return false
+                    }
+                } else {
+                    if (valor != esperado) {
+                        return false
+                    }
+                    esperado = esperado + 1
+                }
+            }
         }
         return true
+    }
+
+    /** Si ya ganaste, muestra un mensaje y bloquea el tablero para no mover más */
+    private fun verificarVictoria() {
+        if (estaOrdenado()) {
+            tvStatus.text = "¡Felicidades! Puzzle resuelto"
+            habilitarTablero(false)
+        }
+    }
+
+    /** Mezcla el tablero hasta obtener una posición que sí se puede resolver */
+    private fun mezclarTableroSoluble() {
+        var lista: MutableList<Int>
+        do {
+            // Creamos la lista 1..15 y 0, y barajamos
+            lista = (1..15).toMutableList()
+            lista.add(0)
+            lista.shuffle()
+        } while (!isSolvable(lista))
+
+        // Pasamos la lista a la matriz tablero
+        tablero = Array(TAM) { IntArray(TAM) }
+        var indice = 0
+        for (fila in 0 until TAM) {
+            for (col in 0 until TAM) {
+                tablero[fila][col] = lista[indice]
+                indice = indice + 1
+            }
+        }
+
+        dibujarTablero()
+        tvStatus.text = "Tablero desordenado"
+    }
+
+    /**
+     * Reglas para saber si una mezcla es "soluble" (se puede resolver):
+     * - Contamos las "inversiones" (cuando un número grande aparece antes que uno pequeño).
+     * - En un tablero 4x4 (par), la mezcla es soluble si:
+     *   (inversiones + filaDelCeroDesdeAbajo) es par.
+     */
+    /** Verifica si un tablero 4x4 es resoluble (regla correcta) */
+    private fun isSolvable(list: List<Int>): Boolean {
+        var inversions = 0
+        for (i in list.indices) {
+            for (j in i + 1 until list.size) {
+                val a = list[i]
+                val b = list[j]
+                if (a != 0 && b != 0 && a > b) {
+                    inversions++
+                }
+            }
+        }
+        val n = 4
+        val zeroIndex = list.indexOf(0)          // 0..15
+        val rowFromTop = zeroIndex / n           // 0..3
+        val rowFromBottom = n - rowFromTop       // 1..4
+
+        // Para 4x4, la suma debe ser IMPAR
+        return ((inversions + rowFromBottom) % 2 == 1)
     }
 }
